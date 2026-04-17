@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["bigwave",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.94.1/core/fmt/trait.Display.html\" title=\"trait core::fmt::Display\">Display</a> for <a class=\"enum\" href=\"bigwave/error/enum.AnalysisError.html\" title=\"enum bigwave::error::AnalysisError\">AnalysisError</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.94.1/core/fmt/trait.Display.html\" title=\"trait core::fmt::Display\">Display</a> for <a class=\"enum\" href=\"bigwave/error/enum.DecodeError.html\" title=\"enum bigwave::error::DecodeError\">DecodeError</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.94.1/core/fmt/trait.Display.html\" title=\"trait core::fmt::Display\">Display</a> for <a class=\"enum\" href=\"bigwave/error/enum.Error.html\" title=\"enum bigwave::error::Error\">Error</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.94.1/core/fmt/trait.Display.html\" title=\"trait core::fmt::Display\">Display</a> for <a class=\"enum\" href=\"bigwave/error/enum.ExportError.html\" title=\"enum bigwave::error::ExportError\">ExportError</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.94.1/core/fmt/trait.Display.html\" title=\"trait core::fmt::Display\">Display</a> for <a class=\"enum\" href=\"bigwave/error/enum.RenderError.html\" title=\"enum bigwave::error::RenderError\">RenderError</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1366]}
