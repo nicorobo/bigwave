@@ -3,7 +3,7 @@
 > **Project name**: Bigwave  
 > **Crate name**: `bigwave`  
 > **Language**: Rust 2021 edition  
-> **Status**: Pre-implementation — design approved, Phase 1 not yet started
+> **Status**: Phases 1–4 complete; Phase 5 (polish, v0.1.0) not yet started
 
 ---
 
@@ -265,7 +265,7 @@ bigwave/
           mod.rs             # RenderTarget trait
           native.rs          # NativeSurfaceTarget wrapping wgpu::SurfaceTexture
           offscreen.rs       # OffscreenTarget: wgpu::Texture with COPY_SRC for readback
-          wasm.rs            # WasmCanvasTarget: wraps HtmlCanvasElement (Phase 4)
+          wasm.rs            # WasmCanvasTarget: SurfaceTexture-backed target for canvas surfaces
 
       software/
         mod.rs               # SoftwareRenderer struct (zero GPU deps)
@@ -280,7 +280,8 @@ bigwave/
 
     platform/
       mod.rs                 # cfg-dispatch between native and WASM paths
-      wasm.rs                # #[wasm_bindgen] entry points; canvas setup; JS-facing types
+      wasm.rs                # #[wasm_bindgen] entry points: WasmRenderer (async GPU setup),
+                             #   WasmAudioBuffer, WasmFftCache, loadAudioBytes()
 ```
 
 **Shader bundling**: WGSL files embedded via `include_str!()` at compile time.
@@ -293,18 +294,73 @@ bigwave/
 ```toml
 [features]
 default      = ["audio-decode", "export"]
-gpu          = ["dep:wgpu"]
+gpu          = ["dep:wgpu", "dep:bytemuck"]
 export       = ["dep:image"]
 audio-decode = ["dep:symphonia"]
 serde        = ["dep:serde", "dep:bincode"]
-wasm         = ["dep:wasm-bindgen", "dep:web-sys", "dep:js-sys",
+wasm         = ["gpu", "wgpu/webgl",              # implies gpu; adds WebGL2 backend
+                "dep:wasm-bindgen", "dep:web-sys", "dep:js-sys",
                 "dep:wasm-bindgen-futures", "dep:console_error_panic_hook"]
 wasm-threads = ["wasm", "dep:wasm-bindgen-rayon"]
-wasm-webgpu  = ["wasm", "wgpu/webgpu"]
+wasm-webgpu  = ["wasm", "wgpu/webgpu"]            # opt-in WebGPU instead of WebGL2
 ```
+
+**WASM note**: `getrandom` requires `features = ["wasm_js"]` on `wasm32-unknown-unknown` (declared
+as a target-specific dependency). The native wgpu backends (Metal/DX12/Vulkan) are inert on
+wasm32 — wgpu gates them with `#[cfg(not(target_arch = "wasm32"))]` internally.
 
 The library without any features compiles and is useful: a caller can supply raw `f32` samples
 and receive an `FftCache` (analysis only), handling rendering themselves.
+
+---
+
+## WASM / JS Public API
+
+Exposed via `#[wasm_bindgen]` in `src/platform/wasm.rs` when built with `--features wasm`.
+
+```typescript
+// Decode audio bytes and compute FFT cache in one call.
+// Returns [WasmAudioBuffer, WasmFftCache].
+// mel_bands = 0 disables mel filterbank.
+async function loadAudioBytes(
+    data: Uint8Array,
+    fftSize: number, hopSize: number, melBands: number,
+): Promise<[WasmAudioBuffer, WasmFftCache]>;
+
+class WasmAudioBuffer {
+    static fromRaw(samples: Float32Array, sampleRate: number): WasmAudioBuffer;
+    durationSecs(): number;
+    sampleRate(): number;
+    sampleCount(): number;
+}
+
+class WasmFftCache {
+    static compute(
+        audio: WasmAudioBuffer,
+        fftSize: number, hopSize: number, melBands: number,
+    ): WasmFftCache;
+    durationSecs(): number;
+    contentHash(): number;   // u64 truncated to f64
+    frameCount(): number;
+    hasMel(): boolean;
+}
+
+class WasmRenderer {
+    // Async: requests adapter + device, configures WebGL2 (or WebGPU) surface.
+    static new(canvas: HTMLCanvasElement): Promise<WasmRenderer>;
+
+    // mode: "spectrogram" | "waveform" | "combined"
+    // colormap: "viridis" | "magma" | "inferno" | "plasma" | "grayscale"
+    render(cache: WasmFftCache, audio: WasmAudioBuffer, mode: string, colormap: string): void;
+
+    // Call on canvas resize before the next render().
+    resize(width: number, height: number): void;
+}
+```
+
+`WasmRenderer` uses the existing GPU `Renderer` (`src/render/gpu/mod.rs`) with a
+`wgpu::Surface` created from the canvas via `SurfaceTarget::Canvas`. WebGL2 is the default;
+pass `wasm-webgpu` feature at build time to target the WebGPU backend instead.
 
 ---
 
@@ -321,6 +377,8 @@ and receive an `FftCache` (analysis only), handling rendering themselves.
 | Multi-channel | Default mono mix; `ChannelSelection` enum | Dual-FFT doubles cache size — not the default |
 | Waveform source | Raw `AudioBuffer` samples, not FFT | Peak-envelope accuracy; FFT cache is for spectrogram only |
 | Async dispatch | `#[cfg(target_arch = "wasm32")]` branches in `load_audio` | Simpler than a `AsyncFileReader` abstraction trait |
+| WASM RNG | `getrandom` pinned with `features = ["wasm_js"]` as a target dep | Required for wasm32-unknown-unknown; wgpu depends on it transitively |
+| `wasm` implies `gpu` | `wasm` feature activates `gpu` + `wgpu/webgl` | WASM target always renders via GPU (WebGL2); no CPU-only WASM path |
 
 ---
 

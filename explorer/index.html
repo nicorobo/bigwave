@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>bigwave explorer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Left: Controls ──────────────────────────────────── -->
+  <aside id="controls">
+
+    <!-- File -->
+    <div>
+      <div class="section-head">Audio</div>
+      <button id="btn-load-file">Load audio file…</button>
+      <input type="file" id="file-input" accept=".mp3,.flac,.wav,.ogg,.aac,.m4a" hidden>
+    </div>
+
+    <!-- Analysis params -->
+    <div>
+      <div class="section-head">Analysis</div>
+
+      <div class="row">
+        <label>FFT size</label>
+        <select id="fft-size">
+          <option value="512">512</option>
+          <option value="1024">1024</option>
+          <option value="2048" selected>2048</option>
+          <option value="4096">4096</option>
+          <option value="8192">8192</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>Hop size</label>
+        <input type="number" id="hop-size" value="512" min="64" max="8192" step="64">
+      </div>
+
+      <div class="row">
+        <label>Window</label>
+        <select id="window-fn">
+          <option value="hann" selected>Hann</option>
+          <option value="hamming">Hamming</option>
+          <option value="blackman">Blackman</option>
+          <option value="rectangular">Rectangular</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>Mel bands</label>
+        <select id="mel-bands">
+          <option value="0">Off (linear)</option>
+          <option value="32">32</option>
+          <option value="64">64</option>
+          <option value="128" selected>128</option>
+          <option value="256">256</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>Mel freq min (Hz)</label>
+        <input type="number" id="mel-freq-min" value="20" min="0" max="20000" step="10">
+      </div>
+
+      <div class="row">
+        <label>Mel freq max (Hz, 0=Nyquist)</label>
+        <input type="number" id="mel-freq-max" value="0" min="0" max="24000" step="100">
+      </div>
+    </div>
+
+    <!-- Render params -->
+    <div>
+      <div class="section-head">Render</div>
+
+      <div class="row">
+        <label>Mode</label>
+        <select id="mode">
+          <option value="spectrogram" selected>Spectrogram</option>
+          <option value="waveform">Waveform</option>
+          <option value="combined">Combined</option>
+        </select>
+      </div>
+
+      <div class="row" id="row-waveform-style">
+        <label>Waveform style</label>
+        <select id="waveform-style">
+          <option value="mirrored" selected>Mirrored</option>
+          <option value="monochrome">Monochrome</option>
+          <option value="gradient">Gradient</option>
+        </select>
+      </div>
+
+      <div class="row" id="row-waveform-fraction">
+        <div class="row-inline">
+          <label>Waveform fraction</label>
+          <span class="val" id="waveform-fraction-val">0.20</span>
+        </div>
+        <input type="range" id="waveform-fraction" min="0.05" max="0.60" step="0.01" value="0.20">
+      </div>
+
+      <div class="row">
+        <label>Color map</label>
+        <select id="colormap">
+          <option value="viridis" selected>Viridis</option>
+          <option value="magma">Magma</option>
+          <option value="inferno">Inferno</option>
+          <option value="plasma">Plasma</option>
+          <option value="grayscale">Grayscale</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>Normalization</label>
+        <select id="norm-strategy">
+          <option value="log_db" selected>Log dB</option>
+          <option value="per_frame">Per frame</option>
+          <option value="global">Global</option>
+        </select>
+      </div>
+
+      <div id="norm-logdb-params">
+        <div class="row">
+          <label>Ref magnitude</label>
+          <input type="number" id="norm-ref-mag" value="1.0" min="0.001" max="10" step="0.1">
+        </div>
+        <div class="row">
+          <label>Floor dB</label>
+          <input type="number" id="norm-floor-db" value="-80" min="-120" max="-20" step="5">
+        </div>
+      </div>
+    </div>
+
+    <!-- Viewport sliders -->
+    <div>
+      <div class="section-head">Viewport</div>
+
+      <div class="row">
+        <div class="row-inline">
+          <label>Time start (s)</label>
+          <span class="val" id="time-start-val">0.00</span>
+        </div>
+        <input type="range" id="time-start" min="0" max="1" step="0.001" value="0">
+      </div>
+
+      <div class="row">
+        <div class="row-inline">
+          <label>Time end (s)</label>
+          <span class="val" id="time-end-val">—</span>
+        </div>
+        <input type="range" id="time-end" min="0" max="1" step="0.001" value="1">
+      </div>
+
+      <div class="row">
+        <div class="row-inline">
+          <label>Freq min (Hz)</label>
+          <span class="val" id="freq-start-val">0</span>
+        </div>
+        <input type="range" id="freq-start" min="0" max="24000" step="10" value="0">
+      </div>
+
+      <div class="row">
+        <div class="row-inline">
+          <label>Freq max (Hz)</label>
+          <span class="val" id="freq-end-val">—</span>
+        </div>
+        <input type="range" id="freq-end" min="0" max="24000" step="10" value="24000">
+      </div>
+
+      <button id="btn-reset-viewport">Reset viewport</button>
+    </div>
+
+  </aside>
+
+  <!-- ── Center: Canvas ──────────────────────────────────── -->
+  <main id="canvas-wrap">
+
+    <canvas id="viz-canvas"></canvas>
+
+    <div id="drop-zone">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span>Drop audio file here</span>
+      <span style="font-size:11px;color:var(--muted)">MP3 · FLAC · WAV · OGG · AAC</span>
+    </div>
+
+    <div id="overlay" class="hidden">
+      <div class="spinner"></div>
+      <span id="overlay-msg">Loading…</span>
+    </div>
+
+  </main>
+
+  <!-- ── Right: Performance ──────────────────────────────── -->
+  <aside id="perf-panel">
+    <div class="section-head">Performance</div>
+
+    <div class="perf-row">
+      <span class="pkey">Load</span>
+      <span class="pval" id="p-load">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Analysis</span>
+      <span class="pval" id="p-analysis">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Render</span>
+      <span class="pval" id="p-render">—</span>
+    </div>
+
+    <div class="section-head" style="margin-top:8px">Cache</div>
+
+    <div class="perf-row">
+      <span class="pkey">Frames</span>
+      <span class="pval" id="p-frames">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Duration</span>
+      <span class="pval" id="p-duration">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Sample rate</span>
+      <span class="pval" id="p-sr">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Nyquist</span>
+      <span class="pval" id="p-nyquist">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Samples</span>
+      <span class="pval" id="p-samples">—</span>
+    </div>
+
+    <div class="section-head" style="margin-top:8px">Viewport</div>
+
+    <div class="perf-row">
+      <span class="pkey">Time</span>
+      <span class="pval" id="p-vp-time">—</span>
+    </div>
+    <div class="perf-row">
+      <span class="pkey">Freq</span>
+      <span class="pval" id="p-vp-freq">—</span>
+    </div>
+  </aside>
+
+</div>
+
+<div id="error-toast" class="hidden"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

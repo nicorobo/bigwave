@@ -130,6 +130,17 @@ fn compute_frame(
     Ok((FftFrame { time_secs, magnitudes }, mel_frame))
 }
 
+/// Returns `true` if `cache` was produced from `buffer` with `params` and is still current.
+///
+/// Recomputes the content hash and compares it against `cache.content_hash`. This is the
+/// canonical staleness check — callers can use it before deciding whether to re-run
+/// [`compute_cache`].
+pub fn cache_is_valid(cache: &FftCache, buffer: &AudioBuffer, params: &AnalysisParams) -> bool {
+    cache.sample_rate == buffer.sample_rate
+        && cache.params == *params
+        && hash_content(&buffer.samples, params) == cache.content_hash
+}
+
 fn hash_content(samples: &[f32], params: &AnalysisParams) -> u64 {
     let mut hasher = XxHash64::with_seed(0);
     let bytes = bytemuck_samples(samples);

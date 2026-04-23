@@ -16,7 +16,7 @@ Full architecture and design rationale: see `ARCHITECTURE.md`.
 
 ## Current Status
 
-**Phase: Phase 4 (WASM target) not yet started.**
+**Phase: All phases complete. v0.1.0 ready.**
 
 ### Build Phases
 
@@ -25,8 +25,8 @@ Full architecture and design rationale: see `ARCHITECTURE.md`.
 | 1 | Core analysis: FFT, mel filterbank, `FftCache`, serde, unit tests | Complete |
 | 2 | CPU rendering + image export: `SoftwareRenderer`, waveform, spectrogram, PNG/JPEG export | Complete |
 | 3 | GPU rendering (native): `wgpu` pipelines, WGSL shaders, `examples/native_viewer` | Complete |
-| 4 | WASM target: `wasm-bindgen` entry points, canvas surface, WASM build + browser tests | Not started |
-| 5 | Polish: all normalization strategies, remaining color maps, zoom in examples, benchmarks, v0.1.0 | Not started |
+| 4 | WASM target: `wasm-bindgen` entry points, canvas surface, WASM build + browser tests | Complete |
+| 5 | Polish: all normalization strategies, remaining color maps, zoom in examples, benchmarks, v0.1.0 | Complete |
 
 ---
 
@@ -78,9 +78,9 @@ wasm-webgpu  = wasm + wgpu WebGPU backend (opt-in)
 
 ## Open Questions
 
-1. **`cache_is_valid` helper**: Expose
-   `cache_is_valid(cache: &FftCache, buffer: &AudioBuffer, params: &AnalysisParams) -> bool`
-   to help callers detect stale caches, or leave it entirely to them?
+_(none — all resolved)_
+
+`cache_is_valid` was added to `src/analysis/fft.rs` and re-exported from `lib.rs`.
 
 ---
 

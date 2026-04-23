@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"mod":["spectrogram","targets","waveform"],"struct":["Renderer"]};

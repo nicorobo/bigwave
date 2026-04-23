@@ -1,2 +1,0 @@
-createSrcSidebar('[["bigwave",["",[["analysis",[],["cache.rs","fft.rs","mel.rs","mod.rs","normalize.rs","window.rs"]],["decode",[],["mod.rs","symphonia.rs"]],["platform",[],["mod.rs"]],["render",[["gpu",[["targets",[],["mod.rs","native.rs","offscreen.rs"]]],["mod.rs","spectrogram.rs","waveform.rs"]],["software",[],["mod.rs","spectrogram.rs","waveform.rs"]]],["color.rs","config.rs","export.rs","mod.rs"]]],["error.rs","lib.rs"]]]]');
-//{"start":19,"fragment_lengths":[412]}

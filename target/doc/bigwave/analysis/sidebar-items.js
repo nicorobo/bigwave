@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"mod":["cache","fft","mel","normalize","window"],"struct":["AnalysisParams"]};

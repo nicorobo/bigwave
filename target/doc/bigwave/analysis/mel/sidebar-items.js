@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["apply_filterbank","build_filterbank","hz_to_mel","mel_to_hz"]};

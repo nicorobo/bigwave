@@ -5,7 +5,7 @@ pub mod render;
 pub mod platform;
 
 pub use analysis::{AnalysisParams, FftCache, FftFrame, MelFrame, NormalizationStrategy, WindowFunction};
-pub use analysis::fft::{AudioBuffer, compute_cache};
+pub use analysis::fft::{AudioBuffer, compute_cache, cache_is_valid};
 pub use decode::AudioSource;
 pub use error::Error;
 pub use render::{ColorMap, RenderConfig, Viewport, VisualizationMode, WaveformStyle};

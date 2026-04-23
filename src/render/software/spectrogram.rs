@@ -49,6 +49,7 @@ pub fn render(
             NormalizationStrategy::LogDb { ref_magnitude, floor_db } => {
                 NormalizationStrategy::apply_log_db(&mut energies, *ref_magnitude, *floor_db)
             }
+            NormalizationStrategy::Custom(f) => f(&mut energies),
         }
 
         for row in 0..height {

@@ -171,17 +171,33 @@ impl SpectrogramPipeline {
         let num_frames = frames.len();
         let num_bands = frames[0].energies.len();
 
+        // Cap texture width to the render target width so we never exceed the
+        // WebGL2 max texture dimension (2048) and avoid uploading more columns
+        // than there are output pixels. When downsampling, max-pool frame groups
+        // so spectral peaks are preserved.
+        let tex_width = num_frames.min(config.width as usize).max(1);
+
         let global_peak = frames
             .iter()
             .flat_map(|f| f.energies.iter())
             .cloned()
             .fold(0.0f32, f32::max);
 
-        // Texture layout: width=num_frames (time), height=num_bands (freq)
+        // Texture layout: width=tex_width (time), height=num_bands (freq)
         // Row bi contains frame data for band bi (bi=0 is lowest freq).
-        let mut pixels = vec![0u8; num_frames * num_bands];
-        for (fi, frame) in frames.iter().enumerate() {
-            let mut energies = frame.energies.clone();
+        let mut pixels = vec![0u8; tex_width * num_bands];
+        for col in 0..tex_width {
+            let f0 = (col * num_frames) / tex_width;
+            let f1 = (((col + 1) * num_frames) / tex_width).min(num_frames).max(f0 + 1);
+
+            // Max-pool energies across the frame group for this column.
+            let mut energies = vec![0.0f32; num_bands];
+            for fi in f0..f1 {
+                for (bi, &e) in frames[fi].energies.iter().enumerate() {
+                    if e > energies[bi] { energies[bi] = e; }
+                }
+            }
+
             match &config.normalization {
                 NormalizationStrategy::PerFrame => {
                     NormalizationStrategy::apply_per_frame(&mut energies);
@@ -196,9 +212,10 @@ impl SpectrogramPipeline {
                         *floor_db,
                     );
                 }
+                NormalizationStrategy::Custom(f) => f(&mut energies),
             }
             for (bi, &v) in energies.iter().enumerate() {
-                pixels[bi * num_frames + fi] = (v.clamp(0.0, 1.0) * 255.0) as u8;
+                pixels[bi * tex_width + col] = (v.clamp(0.0, 1.0) * 255.0) as u8;
             }
         }
 
@@ -207,7 +224,7 @@ impl SpectrogramPipeline {
             &wgpu::TextureDescriptor {
                 label: Some("spectrogram_data"),
                 size: wgpu::Extent3d {
-                    width: num_frames as u32,
+                    width: tex_width as u32,
                     height: num_bands as u32,
                     depth_or_array_layers: 1,
                 },

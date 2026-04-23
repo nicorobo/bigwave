@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"mod":["color","config","export","gpu","software"],"struct":["Viewport"]};

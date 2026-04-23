@@ -1,0 +1,12 @@
+/target
+/pkg
+/dist
+
+**/*.rs.bk
+
+.DS_Store
+*.log
+
+# WASM build outputs
+*.wasm
+*.js.map

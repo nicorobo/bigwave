@@ -140,7 +140,7 @@ impl WaveformPipeline {
         let width = (x_max - x_min).max(1.0) as usize;
 
         let sr = audio.sample_rate as f32;
-        let start = (viewport.time_range.start * sr) as usize;
+        let start = ((viewport.time_range.start * sr) as usize).min(audio.samples.len());
         let end = ((viewport.time_range.end * sr) as usize).min(audio.samples.len());
 
         // Build Rg8Unorm data: R=peak_max, G=peak_min, mapped from [-1,1] → [0,1]
